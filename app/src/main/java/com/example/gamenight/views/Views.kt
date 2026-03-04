@@ -1,5 +1,6 @@
 package com.example.gamenight.views
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,12 +29,16 @@ import androidx.compose.ui.graphics.Color.Companion.Cyan
 import androidx.compose.ui.graphics.Color.Companion.DarkGray
 import androidx.compose.ui.graphics.Color.Companion.Green
 import androidx.compose.ui.graphics.Color.Companion.White
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.example.gamenight.R
 
 @Composable
 fun OnboardingText() {
@@ -54,8 +59,7 @@ fun OnboardingText() {
 
 @Composable
 fun OnboardingScreen(
-    createScreenFun: () -> Unit,
-    joinScreenFun: () -> Unit,
+    navController: NavController,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -67,13 +71,13 @@ fun OnboardingScreen(
         Button(
             modifier = Modifier
                 .padding(vertical = 24.dp),
-            onClick = createScreenFun
+            onClick = { navController.navigate("create") }
         ) {
             Text(text = "Créer", fontSize = 30.sp)
         }
         Button(
             modifier = Modifier,
-            onClick = joinScreenFun
+            onClick = { navController.navigate("join") }
         ) {
             Text("Rejoindre", fontSize = 30.sp)
         }
@@ -97,7 +101,7 @@ fun CreateScreen(
             label = { Text("Rechercher un jeu") },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(40.dp)
         )
 
         LazyVerticalGrid(
@@ -112,13 +116,18 @@ fun CreateScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Box(contentAlignment = Alignment.BottomStart) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(DarkGray)
+                        Image(
+                            painter = painterResource(id = R.drawable.peak),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                         Text(
-                            text = fakeGames[game]
+                            text = fakeGames[game],
+                            color = Color.White,
+                            modifier = Modifier
+                                .background(Color.Black.copy(alpha = 0.5f))
+                                .padding(8.dp)
                         )
                     }
                 }
@@ -134,4 +143,9 @@ fun CreateScreen(
             Text("Confirmer la liste")
         }
     }
+}
+
+@Composable
+fun JoinScreen(modifier: Modifier = Modifier){
+    Text(text = "Y a R mon rai")
 }
