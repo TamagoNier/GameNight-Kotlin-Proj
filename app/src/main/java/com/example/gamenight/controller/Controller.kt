@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.gamenight.services.GameService
 import com.example.gamenight.views.CreateScreen
 import com.example.gamenight.views.JoinScreen
 import com.example.gamenight.views.OnboardingScreen
@@ -25,7 +26,10 @@ fun AppNavigation(modifier: Modifier = Modifier){
             )
         }
         composable("create") {
-            CreateScreen(modifier = modifier)
+
+            val gameList = GameService().getGameList()
+            CreateScreen(modifier = modifier,
+                gameList = gameList)
         }
         composable("join") {
             JoinScreen(modifier = modifier)

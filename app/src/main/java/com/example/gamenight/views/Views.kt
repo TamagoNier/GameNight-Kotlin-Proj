@@ -87,12 +87,9 @@ fun OnboardingScreen(
 
 @Composable
 fun CreateScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gameList: List<String>
 ) {
-    val fakeGames = List(8) {
-        "Jeu ${it + 1}"
-    }
-
     Column(Modifier.fillMaxSize()) {
 
         OutlinedTextField(
@@ -108,7 +105,7 @@ fun CreateScreen(
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(8.dp)
         ) {
-            items(fakeGames.size) { game ->
+            items(gameList.size) { game ->
                 Card(
                     modifier = Modifier
                         .padding(8.dp)
@@ -123,7 +120,7 @@ fun CreateScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                         Text(
-                            text = fakeGames[game],
+                            text = gameList[game],
                             color = Color.White,
                             modifier = Modifier
                                 .background(Color.Black.copy(alpha = 0.5f))
