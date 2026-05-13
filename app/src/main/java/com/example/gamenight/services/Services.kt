@@ -36,8 +36,8 @@ class VotingSessionService {
         return votingSession.value.selectedGames
     }
 
-    fun addVote(pairId: Int, winner: String, loser: String) {
-        val newVote = Vote(pairId, winner, loser)
+    fun addVote(pairId: Int, winner: String) {
+        val newVote = Vote(pairId, winner)
         val updatedVotes = votingSession.value.votes + newVote
         votingSession.value = votingSession.value.copy(votes = updatedVotes)
     }

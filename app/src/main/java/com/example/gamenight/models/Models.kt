@@ -7,8 +7,7 @@ data class Game(
 
 data class Vote(
     val pairId: Int,
-    val winner: String,
-    val loser: String
+    val winner: String
 )
 
 data class VotingSession(

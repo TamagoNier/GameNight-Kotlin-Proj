@@ -499,7 +499,7 @@ fun VotingScreen(
             ) {
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.first, currentPair.second)
+                        votingSessionService.addVote(currentIndex, currentPair.first)
                         currentIndex++
                     },
                     modifier = Modifier
@@ -514,7 +514,7 @@ fun VotingScreen(
 
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.second, currentPair.first)
+                        votingSessionService.addVote(currentIndex, currentPair.second)
                         currentIndex++
                     },
                     modifier = Modifier
