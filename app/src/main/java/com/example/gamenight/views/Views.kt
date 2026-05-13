@@ -2,17 +2,22 @@ package com.example.gamenight.views
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -20,15 +25,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Blue
 import androidx.compose.ui.graphics.Color.Companion.Cyan
-import androidx.compose.ui.graphics.Color.Companion.DarkGray
 import androidx.compose.ui.graphics.Color.Companion.Green
-import androidx.compose.ui.graphics.Color.Companion.White
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
@@ -88,56 +97,134 @@ fun OnboardingScreen(
 @Composable
 fun CreateScreen(
     modifier: Modifier = Modifier,
-    gameList: List<String>
+    gameList: List<String>,
+    navController: androidx.navigation.NavController,
+    gameService: com.example.gamenight.services.GameService
 ) {
-    Column(Modifier.fillMaxSize()) {
+    var searchText by rememberSaveable { mutableStateOf("") }
+    var selectedGames by rememberSaveable { mutableStateOf(setOf<String>()) }
 
+    val filteredGames = gameList.filter {
+        it.contains(searchText, ignoreCase = true)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // Header
+        Text(
+            text = "Sélectionner les jeux",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(16.dp)
+        )
+
+        // Search bar
         OutlinedTextField(
-            value = "",
-            onValueChange = {},
+            value = searchText,
+            onValueChange = { searchText = it },
             label = { Text("Rechercher un jeu") },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(40.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
+        // Grid of games
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(8.dp)
+            contentPadding = PaddingValues(8.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            items(gameList.size) { game ->
-                Card(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .height(150.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Box(contentAlignment = Alignment.BottomStart) {
-                        Image(
-                            painter = painterResource(id = R.drawable.peak),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Text(
-                            text = gameList[game],
-                            color = Color.White,
-                            modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.5f))
-                                .padding(8.dp)
-                        )
+            items(filteredGames.size) { index ->
+                val game = filteredGames[index]
+                GameCard(
+                    gameName = game,
+                    isSelected = game in selectedGames,
+                    onToggle = {
+                        selectedGames = if (game in selectedGames) {
+                            selectedGames - game
+                        } else {
+                            selectedGames + game
+                        }
                     }
-                }
+                )
             }
         }
 
+        // Confirm button
         Button(
-            onClick = {},
+            onClick = {
+                if (selectedGames.size >= 2) {
+                    gameService.setSelectedGames(selectedGames.toList())
+                    navController.navigate("voting")
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(16.dp),
+            enabled = selectedGames.size >= 2
         ) {
-            Text("Confirmer la liste")
+            Text("Confirmer (${selectedGames.size} jeux sélectionnés)")
+        }
+    }
+}
+
+@Composable
+fun GameCard(
+    gameName: String,
+    isSelected: Boolean,
+    onToggle: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .padding(8.dp)
+            .height(150.dp)
+            .clickable { onToggle() },
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (isSelected) Color.Green.copy(alpha = 0.3f)
+                    else Color.Transparent
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.peak),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f))
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.Start
+            ) {
+                if (isSelected) {
+                    Text(
+                        text = "✓",
+                        color = Color.Green,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                }
+                Text(
+                    text = gameName,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .padding(8.dp)
+                        .fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -145,4 +232,300 @@ fun CreateScreen(
 @Composable
 fun JoinScreen(modifier: Modifier = Modifier){
     Text(text = "Y a R mon rai")
+}
+
+@Composable
+fun ResultsScreen(
+    modifier: Modifier = Modifier,
+    gameService: com.example.gamenight.services.GameService,
+    navController: androidx.navigation.NavController
+) {
+    val scores = gameService.calculateScores()
+    val sortedResults = scores.toList().sortedByDescending { it.second }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "🎮 Résultats",
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        // Top 3 podium
+        if (sortedResults.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    if (sortedResults.size > 1) {
+                        PodiumPlace(
+                            rank = 2,
+                            game = sortedResults[1].first,
+                            score = sortedResults[1].second,
+                            height = 120.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (sortedResults.isNotEmpty()) {
+                        PodiumPlace(
+                            rank = 1,
+                            game = sortedResults[0].first,
+                            score = sortedResults[0].second,
+                            height = 200.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (sortedResults.size > 2) {
+                        PodiumPlace(
+                            rank = 3,
+                            game = sortedResults[2].first,
+                            score = sortedResults[2].second,
+                            height = 80.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Full ranking table
+        Text(
+            text = "Classement complet",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp)
+                        .background(Color.LightGray, RoundedCornerShape(8.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "Rang", fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.5f))
+                    Text(text = "Jeu", fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
+                    Text(text = "Points", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                }
+            }
+            items(sortedResults.size) { index ->
+                val (game, score) = sortedResults[index]
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp, horizontal = 0.dp)
+                        .background(
+                            if (index % 2 == 0) Color.White else Color(0xFFF5F5F5),
+                            RoundedCornerShape(8.dp)
+                        )
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${index + 1}",
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(0.5f)
+                    )
+                    Text(
+                        text = game,
+                        modifier = Modifier.weight(2f)
+                    )
+                    Text(
+                        text = score.toString(),
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Buttons
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(
+                onClick = {
+                    gameService.resetSession()
+                    navController.navigate("create") {
+                        popUpTo("onboarding") { inclusive = false }
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Nouveau vote")
+            }
+            Button(
+                onClick = {
+                    gameService.resetSession()
+                    navController.navigate("onboarding") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Accueil")
+            }
+        }
+    }
+}
+
+@Composable
+fun PodiumPlace(
+    rank: Int,
+    game: String,
+    score: Int,
+    height: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .height(height)
+            .background(
+                when (rank) {
+                    1 -> Color.Yellow.copy(alpha = 0.7f)
+                    2 -> Color.Gray
+                    else -> Color(0xFFCD7F32) // Bronze color
+                },
+                RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+            )
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = when (rank) {
+                1 -> "🥇"
+                2 -> "🥈"
+                else -> "🥉"
+            },
+            fontSize = 20.sp
+        )
+        Text(
+            text = game,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Text(
+            text = "$score pts",
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+fun VotingScreen(
+    modifier: Modifier = Modifier,
+    games: List<String>,
+    navController: androidx.navigation.NavController,
+    gameService: com.example.gamenight.services.GameService
+) {
+    // Generate all unique pairs
+    val pairs = remember(games) {
+        val list = mutableListOf<Pair<String, String>>()
+        for (i in games.indices) {
+            for (j in i + 1 until games.size) {
+                list.add(Pair(games[i], games[j]))
+            }
+        }
+        list
+    }
+
+    var currentIndex by rememberSaveable { mutableStateOf(0) }
+
+    if (currentIndex < pairs.size) {
+        val currentPair = pairs[currentIndex]
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Progress indicator
+            Text(
+                text = "Duel ${currentIndex + 1}/${pairs.size}",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = 30.dp)
+            )
+
+            // Progress bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 30.dp)
+                    .height(8.dp)
+                    .background(Color.LightGray, RoundedCornerShape(4.dp))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(((currentIndex + 1) / pairs.size.toFloat()))
+                        .background(Color.Blue, RoundedCornerShape(4.dp))
+                )
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // Voting buttons
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        gameService.addVote(currentIndex, currentPair.first, currentPair.second)
+                        currentIndex++
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(120.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(text = currentPair.first, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+
+                Text(text = "VS", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+                Button(
+                    onClick = {
+                        gameService.addVote(currentIndex, currentPair.second, currentPair.first)
+                        currentIndex++
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(120.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(text = currentPair.second, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
+        }
+    } else {
+        // All votes done, navigate to results
+        LaunchedEffect(Unit) {
+            navController.navigate("results") {
+                popUpTo("voting") { inclusive = true }
+            }
+        }
+    }
 }

@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.navigation.findNavController
 import com.example.gamenight.controller.AppNavigation
 import com.example.gamenight.views.OnboardingScreen
 
