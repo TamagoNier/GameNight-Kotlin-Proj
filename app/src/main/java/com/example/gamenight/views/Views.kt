@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.gamenight.R
+import com.example.gamenight.services.GameService
+import com.example.gamenight.services.VotingSessionService
 
 @Composable
 fun OnboardingText() {
@@ -98,8 +100,9 @@ fun OnboardingScreen(
 fun CreateScreen(
     modifier: Modifier = Modifier,
     gameList: List<String>,
-    navController: androidx.navigation.NavController,
-    gameService: com.example.gamenight.services.GameService
+    navController: NavController,
+    gameService: GameService,
+    votingSessionService: VotingSessionService
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
     var selectedGames by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -131,6 +134,7 @@ fun CreateScreen(
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(8.dp),
             modifier = Modifier.weight(1f)
+                .padding(0.dp)
         ) {
             items(filteredGames.size) { index ->
                 val game = filteredGames[index]
@@ -151,15 +155,19 @@ fun CreateScreen(
         // Confirm button
         Button(
             onClick = {
-                if (selectedGames.size >= 2) {
-                    gameService.setSelectedGames(selectedGames.toList())
+                if (selectedGames.size >= 3) {
+                    votingSessionService.setSelectedGames(selectedGames.toList())
+
+                    //On passe au vote uniquement si 2 ou plus joueurs sont connectés
+                    //Il faut donc creer un ecran d'attente pour les joueurs qui rejoignent la session
+                    //TODO
                     navController.navigate("voting")
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            enabled = selectedGames.size >= 2
+                .padding(vertical = 16.dp, horizontal = 16.dp),
+            enabled = selectedGames.size >= 3
         ) {
             Text("Confirmer (${selectedGames.size} jeux sélectionnés)")
         }
@@ -237,10 +245,10 @@ fun JoinScreen(modifier: Modifier = Modifier){
 @Composable
 fun ResultsScreen(
     modifier: Modifier = Modifier,
-    gameService: com.example.gamenight.services.GameService,
+    votingSessionService: VotingSessionService,
     navController: androidx.navigation.NavController
 ) {
-    val scores = gameService.calculateScores()
+    val scores = votingSessionService.calculateScores()
     val sortedResults = scores.toList().sortedByDescending { it.second }
 
     Column(
@@ -249,7 +257,7 @@ fun ResultsScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "🎮 Résultats",
+            text = "Résultats",
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.padding(bottom = 24.dp)
         )
@@ -356,12 +364,12 @@ fun ResultsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
+                .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Button(
                 onClick = {
-                    gameService.resetSession()
+                    votingSessionService.resetSession()
                     navController.navigate("create") {
                         popUpTo("onboarding") { inclusive = false }
                     }
@@ -372,7 +380,7 @@ fun ResultsScreen(
             }
             Button(
                 onClick = {
-                    gameService.resetSession()
+                    votingSessionService.resetSession()
                     navController.navigate("onboarding") {
                         popUpTo(0) { inclusive = true }
                     }
@@ -433,8 +441,8 @@ fun PodiumPlace(
 fun VotingScreen(
     modifier: Modifier = Modifier,
     games: List<String>,
-    navController: androidx.navigation.NavController,
-    gameService: com.example.gamenight.services.GameService
+    navController: NavController,
+    votingSessionService: VotingSessionService
 ) {
     // Generate all unique pairs
     val pairs = remember(games) {
@@ -491,7 +499,7 @@ fun VotingScreen(
             ) {
                 Button(
                     onClick = {
-                        gameService.addVote(currentIndex, currentPair.first, currentPair.second)
+                        votingSessionService.addVote(currentIndex, currentPair.first, currentPair.second)
                         currentIndex++
                     },
                     modifier = Modifier
@@ -506,7 +514,7 @@ fun VotingScreen(
 
                 Button(
                     onClick = {
-                        gameService.addVote(currentIndex, currentPair.second, currentPair.first)
+                        votingSessionService.addVote(currentIndex, currentPair.second, currentPair.first)
                         currentIndex++
                     },
                     modifier = Modifier

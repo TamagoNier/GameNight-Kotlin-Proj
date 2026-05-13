@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.gamenight.services.GameService
+import com.example.gamenight.services.VotingSessionService
 import com.example.gamenight.views.CreateScreen
 import com.example.gamenight.views.JoinScreen
 import com.example.gamenight.views.OnboardingScreen
@@ -17,6 +18,7 @@ import com.example.gamenight.views.ResultsScreen
 fun AppNavigation(modifier: Modifier = Modifier){
     val navController = rememberNavController()
     val gameService = GameService()
+    val votingSessionService = VotingSessionService()
 
     NavHost(
         navController = navController,
@@ -34,27 +36,28 @@ fun AppNavigation(modifier: Modifier = Modifier){
                 modifier = modifier,
                 gameList = gameList,
                 navController = navController,
-                gameService = gameService
+                gameService = gameService,
+                votingSessionService = votingSessionService
             )
         }
         composable("join") {
             JoinScreen(modifier = modifier)
         }
         composable("voting") {
-            val selectedGames = gameService.getSelectedGames()
+            val selectedGames = votingSessionService.getSelectedGames()
             if (selectedGames.isNotEmpty()) {
                 VotingScreen(
                     modifier = modifier,
                     games = selectedGames,
                     navController = navController,
-                    gameService = gameService
+                    votingSessionService = votingSessionService
                 )
             }
         }
         composable("results") {
             ResultsScreen(
                 modifier = modifier,
-                gameService = gameService,
+                votingSessionService = votingSessionService,
                 navController = navController
             )
         }
