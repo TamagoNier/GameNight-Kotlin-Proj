@@ -1,16 +1,10 @@
 package com.example.gamenight.dto
+import com.example.gamenight.api.GameApiService
+import com.example.gamenight.models.Game
 
 class GameDto {
-    fun getAllGames(): List<String> {
-        return listOf(
-            "Peak",
-            "Lethal Comp.",
-            "Fortnite",
-            "Valorant",
-            "CS2",
-            "Dota 2",
-            "LoL",
-            "Minecraft"
-        )
+    suspend fun getAllGames(): List<Game> {
+
+        return GameApiService.api.getAllGames()
     }
 }

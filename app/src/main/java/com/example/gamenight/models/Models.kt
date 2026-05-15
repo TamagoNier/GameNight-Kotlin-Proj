@@ -11,6 +11,11 @@ data class Vote(
 )
 
 data class VotingSession(
-    val selectedGames: List<String> = emptyList(),
-    val votes: List<Vote> = emptyList()
+    val id: Int = 0,
+    val accessCode: String = "",
+    val votes: List<Vote> = emptyList(),
+    val selectedGames: List<Game> = emptyList(),
+    val nbVoters: Int = 0,
+    val finishedVotes : Int = 0,
+    val isActive: Boolean = true
 )

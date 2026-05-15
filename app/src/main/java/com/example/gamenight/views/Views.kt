@@ -43,11 +43,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.gamenight.R
+import com.example.gamenight.models.Game
 import com.example.gamenight.services.GameService
 import com.example.gamenight.services.VotingSessionService
 
@@ -99,16 +101,30 @@ fun OnboardingScreen(
 @Composable
 fun CreateScreen(
     modifier: Modifier = Modifier,
-    gameList: List<String>,
     navController: NavController,
     gameService: GameService,
     votingSessionService: VotingSessionService
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
-    var selectedGames by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var selectedGames by rememberSaveable { mutableStateOf(setOf<Game>())}
+    var gameList by remember { mutableStateOf<List<Game>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    // Charger les jeux depuis l'API
+    LaunchedEffect(Unit) {
+        try {
+            gameList = gameService.getGameList()
+            isLoading = false
+        } catch (e: Exception) {
+            errorMessage = "Erreur lors du chargement des jeux: ${e.localizedMessage}"
+            isLoading = false
+        }
+    }
 
     val filteredGames = gameList.filter {
-        it.contains(searchText, ignoreCase = true)
+        it.name
+            .contains(searchText, ignoreCase = true)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -130,25 +146,51 @@ fun CreateScreen(
         )
 
         // Grid of games
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(8.dp),
-            modifier = Modifier.weight(1f)
-                .padding(0.dp)
-        ) {
-            items(filteredGames.size) { index ->
-                val game = filteredGames[index]
-                GameCard(
-                    gameName = game,
-                    isSelected = game in selectedGames,
-                    onToggle = {
-                        selectedGames = if (game in selectedGames) {
-                            selectedGames - game
-                        } else {
-                            selectedGames + game
-                        }
-                    }
+        if (isLoading) {
+            // Show loading indicator
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Chargement des jeux...", style = MaterialTheme.typography.bodyLarge)
+            }
+        } else if (errorMessage != null) {
+            // Show error message
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = errorMessage!!,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.Red
                 )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(8.dp),
+                modifier = Modifier.weight(1f)
+                    .padding(0.dp)
+            ) {
+                items(filteredGames.size) { index ->
+                    val game = filteredGames[index]
+                    GameCard(
+                        gameName = game.name,
+                        isSelected = game in selectedGames,
+                        onToggle = {
+                            selectedGames = if (game in selectedGames) {
+                                selectedGames - game
+                            } else {
+                                selectedGames + game
+                            }
+                        }
+                    )
+                }
             }
         }
 
@@ -440,13 +482,13 @@ fun PodiumPlace(
 @Composable
 fun VotingScreen(
     modifier: Modifier = Modifier,
-    games: List<String>,
+    games: List<Game>,
     navController: NavController,
     votingSessionService: VotingSessionService
 ) {
     // Generate all unique pairs
     val pairs = remember(games) {
-        val list = mutableListOf<Pair<String, String>>()
+        val list = mutableListOf<Pair<Game, Game>>()
         for (i in games.indices) {
             for (j in i + 1 until games.size) {
                 list.add(Pair(games[i], games[j]))
@@ -499,7 +541,7 @@ fun VotingScreen(
             ) {
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.first)
+                        votingSessionService.addVote(currentIndex, currentPair.first.name)
                         currentIndex++
                     },
                     modifier = Modifier
@@ -507,14 +549,14 @@ fun VotingScreen(
                         .height(120.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(text = currentPair.first, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(text = currentPair.first.name, fontSize = 20.sp, textAlign = TextAlign.Center)
                 }
 
                 Text(text = "VS", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.second)
+                        votingSessionService.addVote(currentIndex, currentPair.second.name)
                         currentIndex++
                     },
                     modifier = Modifier
@@ -522,7 +564,7 @@ fun VotingScreen(
                         .height(120.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(text = currentPair.second, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(text = currentPair.second.name, fontSize = 20.sp, textAlign = TextAlign.Center)
                 }
             }
 
