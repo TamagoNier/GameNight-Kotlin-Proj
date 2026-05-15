@@ -12,6 +12,15 @@
             </PendingDiffInfo>
           </value>
         </entry>
+        <entry key="/GameApi (snapshot).kt">
+          <value>
+            <PendingDiffInfo>
+              <option name="filePath" value="/GameApi (snapshot).kt" />
+              <option name="originalContent" value="package com.example.gamenight.api&#10;&#10;import retrofit2.Retrofit&#10;import retrofit2.converter.gson.GsonConverterFactory&#10;import retrofit2.converter.scalars.ScalarsConverterFactory&#10;import retrofit2.http.GET&#10;&#10;private val BASE_URL = System.getenv(&quot;API_BASE_URL&quot;) ?: &quot;http://localhost:8080&quot;;&#10;private val retrofit = Retrofit.Builder()&#10;    .addConverterFactory(ScalarsConverterFactory.create())&#10;    .addConverterFactory(GsonConverterFactory.create())&#10;    .baseUrl(BASE_URL)&#10;    .build()&#10;&#10;interface GameApi {&#10;    @GET(&quot;/game&quot;)&#10;    suspend fun getAllGames(): List&lt;String&gt;&#10;}&#10;&#10;object GameApiService {&#10;    val api: GameApi by lazy {&#10;        retrofit.create(GameApi::class.java)&#10;    }&#10;}" />
+              <option name="updatedContent" value="package com.example.gamenight.api&#10;&#10;import retrofit2.Retrofit&#10;import retrofit2.converter.gson.GsonConverterFactory&#10;import retrofit2.converter.scalars.ScalarsConverterFactory&#10;import retrofit2.http.GET&#10;&#10;private val BASE_URL = System.getenv(&quot;API_BASE_URL&quot;) ?: &quot;http://localhost:8080&quot;;&#10;private val retrofit = Retrofit.Builder()&#10;    .addConverterFactory(GsonConverterFactory.create())&#10;    .addConverterFactory(ScalarsConverterFactory.create())&#10;    .baseUrl(BASE_URL)&#10;    .build()&#10;&#10;interface GameApi {&#10;    @GET(&quot;/game&quot;)&#10;    suspend fun getAllGames(): List&lt;String&gt;&#10;}&#10;&#10;object GameApiService {&#10;    val api: GameApi by lazy {&#10;        retrofit.create(GameApi::class.java)&#10;    }&#10;}" />
+            </PendingDiffInfo>
+          </value>
+        </entry>
         <entry key="/Views (snapshot).kt">
           <value>
             <PendingDiffInfo>
