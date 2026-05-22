@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.gamenight.R
 import com.example.gamenight.models.Game
+import com.example.gamenight.models.VotingSession
 import com.example.gamenight.services.GameService
 import com.example.gamenight.services.VotingSessionService
 
@@ -110,6 +111,7 @@ fun CreateScreen(
     var gameList by remember { mutableStateOf<List<Game>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var nbVoters by rememberSaveable { mutableStateOf("") }
 
     // Charger les jeux depuis l'API
     LaunchedEffect(Unit) {
@@ -194,6 +196,18 @@ fun CreateScreen(
             }
         }
 
+        // Number of voters
+        OutlinedTextField(
+            value = nbVoters,
+            onValueChange = {
+                nbVoters = it.filter { char -> char.isDigit() }
+            },
+            label = { Text("Nombre de joueurs") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            enabled = votingSessionService.getCurrentSession() == null
+        )
         // Confirm button
         Button(
             onClick = {
@@ -202,8 +216,19 @@ fun CreateScreen(
 
                     //On passe au vote uniquement si 2 ou plus joueurs sont connectés
                     //Il faut donc creer un ecran d'attente pour les joueurs qui rejoignent la session
-                    //TODO
-                    navController.navigate("voting")
+                    var votingSession = VotingSession(
+                        accessCode = votingSessionService.generateAccessCode(),
+                        votes = emptyList(),
+                        selectedGames = selectedGames.toList(),
+                        nbVoters = nbVoters.toIntOrNull() ?: 0,
+                        connectedVoters = 1,
+                        finishedVotes = 0,
+                        isActive = true
+                    )
+
+                    votingSessionService.setCurrentSession(votingSession)
+
+                    navController.navigate("wait_screen")
                 }
             },
             modifier = Modifier
@@ -277,6 +302,20 @@ fun GameCard(
             }
         }
     }
+}
+
+@Composable
+fun WaitScreen(
+    modifier: Modifier = Modifier,
+    votingSessionService: VotingSessionService
+){
+    val votingSession = votingSessionService.getCurrentSession()
+
+    Text(text = "Code d'accés : " + votingSession?.accessCode,
+        modifier.padding(16.dp),)
+    Text(text = "En attente de joueurs...")
+
+
 }
 
 @Composable

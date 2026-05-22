@@ -1,5 +1,5 @@
 package com.example.gamenight.dto
 
-class VoteDto {
+class VoteDao {
     // TODO: Implémentation pour persister les votes
 }

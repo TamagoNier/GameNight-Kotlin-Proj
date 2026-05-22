@@ -11,11 +11,17 @@ data class Vote(
 )
 
 data class VotingSession(
-    val id: Int = 0,
     val accessCode: String = "",
     val votes: List<Vote> = emptyList(),
     val selectedGames: List<Game> = emptyList(),
     val nbVoters: Int = 0,
+    val connectedVoters : Int = 1,
     val finishedVotes : Int = 0,
     val isActive: Boolean = true
-)
+){
+    fun isReady(): Boolean
+    {
+        return connectedVoters >= nbVoters
+    }
+
+}

@@ -15,7 +15,7 @@ private val retrofit = Retrofit.Builder()
     .build()
 
 interface GameApi {
-    @GET("/game/")
+    @GET("game")
     suspend fun getAllGames(): List<Game>
 }
 

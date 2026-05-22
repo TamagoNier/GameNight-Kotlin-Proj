@@ -1,14 +1,17 @@
 package com.example.gamenight.services
 
-import com.example.gamenight.dto.GameDto
-import com.example.gamenight.dto.VoteDto
-import com.example.gamenight.dto.VotingSessionDto
+import com.example.gamenight.dto.GameDao
+import com.example.gamenight.dto.VoteDao
+import com.example.gamenight.dto.VotingSessionDao
 import com.example.gamenight.models.Game
 import com.example.gamenight.models.Vote
 import com.example.gamenight.models.VotingSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class GameService {
-    private val gameDao = GameDto()
+    private val gameDao = GameDao()
 
     suspend fun getGameList(): List<Game> {
         return gameDao.getAllGames()
@@ -16,39 +19,57 @@ class GameService {
 }
 
 class VoteService {
-    private val voteDto = VoteDto();
+    private val voteDao = VoteDao();
 }
 
 class VotingSessionService {
-    private val votingSessionDto = VotingSessionDto()
-    private var votingSession = VotingSession()
+    private val votingSessionDao = VotingSessionDao()
+    private var currentSession : VotingSession? = null;
+
+    fun generateAccessCode(): String {
+        val chars = ('A'..'Z') + ('0'..'9')
+        return (1..6)
+            .map { chars.random() }
+            .joinToString("")
+    }
+
+    fun setCurrentSession(session: VotingSession) {
+        CoroutineScope(Dispatchers.IO).launch {
+            votingSessionDao.createVotingSession(session)
+        }
+        currentSession = session
+    }
+
+    fun getCurrentSession(): VotingSession? {
+        return currentSession
+    }
 
     fun setSelectedGames(games: List<Game>) {
-        votingSession = votingSession.copy(selectedGames = games)
+        currentSession = currentSession?.copy(selectedGames = games)
     }
 
     fun getSelectedGames(): List<Game> {
-        return votingSession.selectedGames
+        return currentSession?.selectedGames ?: emptyList()
     }
 
+    // Méthode pour ajouter un vote à la session actuelle
     fun addVote(pairId: Int, winner: String) {
         val newVote = Vote(pairId, winner)
-        val updatedVotes = votingSession.votes + newVote
-        votingSession = votingSession.copy(votes = updatedVotes)
+        currentSession = currentSession?.copy(votes = currentSession?.votes.orEmpty() + newVote)
     }
 
     fun getVotes(): List<Vote> {
-        return votingSession.votes
+        return currentSession?.votes ?: emptyList()
     }
 
     fun calculateScores(): Map<String, Int> {
         val scores = mutableMapOf<String, Int>()
 
-        votingSession.selectedGames.forEach { game ->
+        currentSession?.selectedGames?.forEach { game ->
             scores[game.name] = 0
         }
 
-        votingSession.votes.forEach { vote ->
+        currentSession?.votes?.forEach { vote ->
             scores[vote.winner] = (scores[vote.winner] ?: 0) + 1
         }
 
@@ -56,7 +77,7 @@ class VotingSessionService {
     }
 
     fun resetSession() {
-        votingSession = VotingSession()
+        currentSession = null
     }
 }
 
