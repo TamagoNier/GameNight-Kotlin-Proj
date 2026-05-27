@@ -45,6 +45,11 @@ interface VoteSessionApi {
     suspend fun finishVotingSession(
         @Path("access_code") accessCode: String
     ): VotingSession
+
+    @GET("vote-session/{access_code}/is-ready")
+    suspend fun isVotingSessionReady(
+        @Path("access_code") accessCode: String
+    ): Boolean
 }
 
 object VoteSessionApiService {

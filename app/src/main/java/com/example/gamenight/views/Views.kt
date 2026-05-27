@@ -53,6 +53,10 @@ import com.example.gamenight.models.Game
 import com.example.gamenight.models.VotingSession
 import com.example.gamenight.services.GameService
 import com.example.gamenight.services.VotingSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun OnboardingText() {
@@ -226,9 +230,16 @@ fun CreateScreen(
                         isActive = true
                     )
 
-                    votingSessionService.setCurrentSession(votingSession)
+                    //COroutine scope afin de ne pas passer à la page suivante avant que la session ne soit créée dans la base de données
+                    CoroutineScope(Dispatchers.IO).launch {
 
-                    navController.navigate("wait_screen")
+                        votingSessionService.setCurrentSession(votingSession)
+
+                        withContext(Dispatchers.Main) {
+
+                            navController.navigate("wait_screen")
+                        }
+                    }
                 }
             },
             modifier = Modifier
@@ -307,6 +318,7 @@ fun GameCard(
 @Composable
 fun WaitScreen(
     modifier: Modifier = Modifier,
+    navController: NavController,
     votingSessionService: VotingSessionService
 ){
     val votingSession = votingSessionService.getCurrentSession()
@@ -315,7 +327,13 @@ fun WaitScreen(
         modifier.padding(16.dp),)
     Text(text = "En attente de joueurs...")
 
-
+    LaunchedEffect(votingSession) {
+        while (votingSession != null && !votingSessionService.isSessionReady()) {
+            // Attendre 1 seconde avant de vérifier à nouveau
+            kotlinx.coroutines.delay(1000)
+        }
+        navController.navigate("voting")
+    }
 }
 
 @Composable

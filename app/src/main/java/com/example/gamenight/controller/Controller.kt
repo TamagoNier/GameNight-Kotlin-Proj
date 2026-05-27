@@ -47,6 +47,7 @@ fun AppNavigation(modifier: Modifier = Modifier){
         composable("wait_screen") {
             WaitScreen(
                 modifier = modifier,
+                navController = navController,
                 votingSessionService = votingSessionService,
             )
         }
