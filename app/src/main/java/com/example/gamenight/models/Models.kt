@@ -18,10 +18,4 @@ data class VotingSession(
     val connectedVoters : Int = 1,
     val finishedVotes : Int = 0,
     val isActive: Boolean = true
-){
-    fun isReady(): Boolean
-    {
-        return connectedVoters >= nbVoters
-    }
-
-}
+)

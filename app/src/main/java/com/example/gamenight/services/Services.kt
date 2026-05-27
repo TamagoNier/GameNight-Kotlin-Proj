@@ -8,6 +8,7 @@ import com.example.gamenight.models.Vote
 import com.example.gamenight.models.VotingSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 class GameService {
@@ -26,6 +27,7 @@ class VotingSessionService {
     private val votingSessionDao = VotingSessionDao()
     private var currentSession : VotingSession? = null;
 
+    //Creer une interface pour générer un code d'accès unique à 6 caractères
     fun generateAccessCode(): String {
         val chars = ('A'..'Z') + ('0'..'9')
         return (1..6)
@@ -33,11 +35,17 @@ class VotingSessionService {
             .joinToString("")
     }
 
-    fun setCurrentSession(session: VotingSession) {
-        CoroutineScope(Dispatchers.IO).launch {
-            votingSessionDao.createVotingSession(session)
-        }
+    suspend fun setCurrentSession(session: VotingSession) {
+        votingSessionDao.createVotingSession(session)
         currentSession = session
+    }
+
+    fun isSessionReady(): Boolean {
+        var isReady = false
+        CoroutineScope(Dispatchers.IO).launch {
+            isReady = votingSessionDao.isVotingSessionReady(currentSession?.accessCode ?: "")
+        }
+        return isReady
     }
 
     fun getCurrentSession(): VotingSession? {
@@ -62,6 +70,7 @@ class VotingSessionService {
         return currentSession?.votes ?: emptyList()
     }
 
+    //Creer une interface pour calculer les scores en fonction des votes
     fun calculateScores(): Map<String, Int> {
         val scores = mutableMapOf<String, Int>()
 
