@@ -15,6 +15,10 @@ class VotingSessionDao {
         return VoteSessionApiService.api.getVoteSessionByAccessCode(accessCode)
     }
 
+    suspend fun getVotes(accessCode: String): List<Vote> {
+        return VoteSessionApiService.api.getVotes(accessCode = accessCode)
+    }
+
     suspend fun submitVote(accessCode: String, vote: Vote): VotingSession {
         return VoteSessionApiService.api.submitVote(accessCode, vote)
     }

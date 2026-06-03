@@ -37,11 +37,16 @@ interface VoteSessionApi {
         @Body request: Vote
     ): VotingSession
 
+    @GET("vote-session/{access_code}/vote")
+    suspend fun getVotes(
+        @Path("access_code") accessCode: String
+    ): List<Vote>
+
     @PUT("vote-session/{access_code}/voter")
     suspend fun addVoter(
         @Path("access_code") accessCode: String
     ): VotingSession
-    
+
     @PUT("vote-session/{access_code}/finish")
     suspend fun finishVotingSession(
         @Path("access_code") accessCode: String

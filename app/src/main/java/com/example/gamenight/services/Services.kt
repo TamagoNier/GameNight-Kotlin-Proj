@@ -64,12 +64,6 @@ class VotingSessionService {
         return currentSession?.selectedGames ?: emptyList()
     }
 
-    // Méthode pour ajouter un vote à la session actuelle
-    fun addVote(pairId: Int, winner: String) {
-        val newVote = Vote(pairId, winner)
-        currentSession = currentSession?.copy(votes = currentSession?.votes.orEmpty() + newVote)
-    }
-
     suspend fun submitVoteToAPI(pairId: Int, winner: String): Boolean {
         return try {
             currentSession?.let {
@@ -106,20 +100,13 @@ class VotingSessionService {
         return votingSessionDao.isVotingSessionActive(currentSession?.accessCode ?: "")
     }
 
-    fun getVotes(): List<Vote> {
-        return currentSession?.votes ?: emptyList()
-    }
-
     //TODO : Creer une interface pour calculer les scores en fonction des votes
-    fun calculateScores(): Map<String, Int> {
+    suspend fun calculateScores(): Map<String, Int> {
+        val votes = votingSessionDao.getVotes(currentSession?.accessCode ?: "")
+
         val scores = mutableMapOf<String, Int>()
-
-        currentSession?.selectedGames?.forEach { game ->
-            scores[game.name] = 0
-        }
-
-        currentSession?.votes?.forEach { vote ->
-            scores[vote.winner] = (scores[vote.winner] ?: 0) + 1
+        for (vote in votes) {
+            scores[vote.winner] = scores.getOrDefault(vote.winner, 0) + 1
         }
 
         return scores

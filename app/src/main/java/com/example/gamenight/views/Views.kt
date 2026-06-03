@@ -612,7 +612,40 @@ fun ResultsScreen(
     votingSessionService: VotingSessionService,
     navController: androidx.navigation.NavController
 ) {
-    val scores = votingSessionService.calculateScores()
+
+    var scores by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    // Récupérer la session avec tous les votes du serveur
+    LaunchedEffect(Unit) {
+        try {
+            val session = votingSessionService.getCurrentSession();
+            if (session != null) {
+                scores = votingSessionService.calculateScores()
+            } else {
+                errorMessage = "Impossible de récupérer les résultats"
+            }
+        } catch (e: Exception) {
+            Log.e("ResultsScreen", "Error fetching results: ${e.localizedMessage}", e)
+            errorMessage = "Erreur : ${e.localizedMessage}"
+        } finally {
+            isLoading = false
+        }
+    }
+
+    if (isLoading) {
+        // Afficher un écran de chargement
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Chargement des résultats...", style = MaterialTheme.typography.bodyLarge)
+        }
+        return
+    }
+
     val sortedResults = scores.toList().sortedByDescending { it.second }
 
     Column(
@@ -867,7 +900,6 @@ fun VotingScreen(
                             val success = votingSessionService.submitVoteToAPI(currentIndex, currentPair.first.name)
                             withContext(Dispatchers.Main) {
                                 if (success) {
-                                    votingSessionService.addVote(currentIndex, currentPair.first.name)
                                     currentIndex++
                                 } else {
                                     // Erreur : afficher un message (optionnel, ou juste log)
@@ -892,7 +924,6 @@ fun VotingScreen(
                             val success = votingSessionService.submitVoteToAPI(currentIndex, currentPair.second.name)
                             withContext(Dispatchers.Main) {
                                 if (success) {
-                                    votingSessionService.addVote(currentIndex, currentPair.second.name)
                                     currentIndex++
                                 } else {
                                     Log.e("VotingScreen", "Erreur lors de l'envoi du vote pour ${currentPair.second.name}")
