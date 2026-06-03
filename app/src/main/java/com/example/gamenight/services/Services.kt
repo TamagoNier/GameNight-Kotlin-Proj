@@ -27,7 +27,7 @@ class VotingSessionService {
     private val votingSessionDao = VotingSessionDao()
     private var currentSession : VotingSession? = null;
 
-    //Creer une interface pour générer un code d'accès unique à 6 caractères
+    //TODO : Creer une interface pour générer un code d'accès unique à 6 caractères
     fun generateAccessCode(): String {
         val chars = ('A'..'Z') + ('0'..'9')
         return (1..6)
@@ -44,7 +44,12 @@ class VotingSessionService {
         return votingSessionDao.isVotingSessionReady(currentSession?.accessCode ?: "")
     }
 
-
+    suspend fun finishSession() {
+        currentSession?.let {
+            votingSessionDao.finishVotingSession(it.accessCode)
+            currentSession = it.copy(isActive = false)
+        }
+    }
 
     fun getCurrentSession(): VotingSession? {
         return currentSession
@@ -68,7 +73,7 @@ class VotingSessionService {
         return currentSession?.votes ?: emptyList()
     }
 
-    //Creer une interface pour calculer les scores en fonction des votes
+    //TODO : Creer une interface pour calculer les scores en fonction des votes
     fun calculateScores(): Map<String, Int> {
         val scores = mutableMapOf<String, Int>()
 

@@ -354,7 +354,6 @@ fun WaitScreen(
         while (true) {
             try {
                 val ready = votingSessionService.isSessionReady()
-                Log.d("WaitScreen", "isSessionReady() -> $ready for code=$accessCode")
                 if (ready) {
                     navController.navigate("voting") {
                         popUpTo("wait_screen") { inclusive = true }
@@ -576,7 +575,7 @@ fun VotingScreen(
     navController: NavController,
     votingSessionService: VotingSessionService
 ) {
-    // Generate all unique pairs
+    // TODO : Factoriser la creation de pairs
     val pairs = remember(games) {
         val list = mutableListOf<Pair<Game, Game>>()
         for (i in games.indices) {
@@ -661,8 +660,9 @@ fun VotingScreen(
             Spacer(modifier = Modifier.height(40.dp))
         }
     } else {
-        // All votes done, navigate to results
+        // Tous les duels fini on affiche les resultats
         LaunchedEffect(Unit) {
+            votingSessionService.finishSession();
             navController.navigate("results") {
                 popUpTo("voting") { inclusive = true }
             }
