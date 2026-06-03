@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.gamenight.dto.GameDao
 import com.example.gamenight.dto.VoteDao
 import com.example.gamenight.dto.VotingSessionDao
+import com.example.gamenight.interfaces.IAccessCodeGen
+import com.example.gamenight.interfaces.IPrefAggregation
 import com.example.gamenight.models.Game
 import com.example.gamenight.models.Vote
 import com.example.gamenight.models.VotingSession
@@ -24,16 +26,35 @@ class VoteService {
     private val voteDao = VoteDao();
 }
 
-class VotingSessionService {
-    private val votingSessionDao = VotingSessionDao()
-    private var currentSession : VotingSession? = null;
 
-    //TODO : Creer une interface pour générer un code d'accès unique à 6 caractères
-    fun generateAccessCode(): String {
+class AccessCodeService : IAccessCodeGen {
+
+    override fun generateAccessCode(): String {
         val chars = ('A'..'Z') + ('0'..'9')
         return (1..6)
             .map { chars.random() }
             .joinToString("")
+    }
+}
+
+class PrefAggregationService : IPrefAggregation {
+
+    override fun aggregatePreferences(votes: List<Vote>): Map<String, Int> {
+        val scores = mutableMapOf<String, Int>()
+        for (vote in votes) {
+            scores[vote.winner] = scores.getOrDefault(vote.winner, 0) + 1
+        }
+
+        return scores
+    }
+}
+
+class VotingSessionService {
+    private val votingSessionDao = VotingSessionDao()
+    private var currentSession : VotingSession? = null;
+
+    fun generateAccessCode(): String {
+        return AccessCodeService().generateAccessCode()
     }
 
     suspend fun setCurrentSession(session: VotingSession) {
@@ -100,16 +121,10 @@ class VotingSessionService {
         return votingSessionDao.isVotingSessionActive(currentSession?.accessCode ?: "")
     }
 
-    //TODO : Creer une interface pour calculer les scores en fonction des votes
     suspend fun calculateScores(): Map<String, Int> {
         val votes = votingSessionDao.getVotes(currentSession?.accessCode ?: "")
 
-        val scores = mutableMapOf<String, Int>()
-        for (vote in votes) {
-            scores[vote.winner] = scores.getOrDefault(vote.winner, 0) + 1
-        }
-
-        return scores
+        return PrefAggregationService().aggregatePreferences(votes)
     }
 
     fun resetSession() {
