@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -369,8 +372,238 @@ fun WaitScreen(
 }
 
 @Composable
-fun JoinScreen(modifier: Modifier = Modifier){
-    Text(text = "Y a R mon rai")
+fun WaitForResultsScreen(
+    modifier: Modifier = Modifier,
+    navController: NavController,
+    votingSessionService: VotingSessionService
+) {
+
+    Text(text = "En attente de la fin du vote...")
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val isActive = votingSessionService.isVotingSessionActive()
+                if (isActive == false) {
+                    navController.navigate("results") {
+                        popUpTo("wait_screen") { inclusive = true }
+                    }
+                    break
+                }
+            } catch (e: Exception) {
+                Log.e("WaitForResultsScreen", "Erreur lors de la vérification de la fin du vote: ${e.localizedMessage}", e)
+            }
+            delay(1000)
+        }
+    }
+}
+
+@Composable
+fun JoinScreen(
+    modifier: Modifier = Modifier,
+    navController: NavController,
+    votingSessionService: VotingSessionService
+) {
+    var accessCode by rememberSaveable { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var sessionInfo by remember { mutableStateOf<VotingSession?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Header
+        Text(
+            text = "Rejoindre une session",
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(bottom = 32.dp)
+        )
+
+        // Input field for access code
+        OutlinedTextField(
+            value = accessCode,
+            onValueChange = {
+                accessCode = it.uppercase().take(6)  // Max 6 caractères, uppercase
+                errorMessage = null  // Effacer erreur précédente
+            },
+            label = { Text("Code d'accès") },
+            placeholder = { Text("ex: AB12CD") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            enabled = !isLoading,
+            singleLine = true,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(id = android.R.drawable.ic_dialog_info),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        )
+
+        Text(
+            text = "Entrez le code à 6 caractères fourni par l'hôte",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        // Afficher les infos de session si rejointe
+        if (sessionInfo != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Infos de la session",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Code : ${sessionInfo!!.accessCode}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Joueurs connectés : ${sessionInfo!!.connectedVoters}/${sessionInfo!!.nbVoters}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Jeux : ${sessionInfo!!.selectedGames.size}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Status : ${if (sessionInfo!!.isActive) "Actif" else "Terminé"}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (sessionInfo!!.isActive) Color.Green else Color.Red
+                    )
+                }
+            }
+        }
+
+        // Messages d'erreur
+        if (errorMessage != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.Red.copy(alpha = 0.1f)
+                )
+            ) {
+                Text(
+                    text = errorMessage!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Red,
+                    modifier = Modifier.padding(16.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Boutons
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Bouton retour
+            Button(
+                onClick = {
+                    navController.popBackStack()
+                },
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Text("Retour")
+            }
+
+            // Bouton rejoindre
+            Button(
+                onClick = {
+                    if (accessCode.isBlank()) {
+                        errorMessage = "Veuillez entrer un code d'accès"
+                        return@Button
+                    }
+                    if (accessCode.length != 6) {
+                        errorMessage = "Le code doit contenir 6 caractères"
+                        return@Button
+                    }
+
+                    // Appel API
+                    isLoading = true
+                    errorMessage = null
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            Log.d("JoinScreen", "Attempting to join session with code=$accessCode")
+                            val session = votingSessionService.joinSession(accessCode)
+                            Log.d("JoinScreen", "Successfully joined session: $session")
+
+                            withContext(Dispatchers.Main) {
+                                isLoading = false
+                                sessionInfo = session
+
+                                // Naviguer après rejointe (petit délai pour afficher le feedback)
+                                delay(1000)
+                                navController.navigate("wait_screen") {
+                                    popUpTo("join") { inclusive = true }
+                                }
+                            }
+                        } catch (e: retrofit2.HttpException) {
+                            val errorBody = try {
+                                e.response()?.errorBody()?.string()
+                            } catch (_: Exception) {
+                                null
+                            }
+                            Log.e("JoinScreen", "HTTP ${e.code()} joining session: $errorBody")
+
+                            withContext(Dispatchers.Main) {
+                                isLoading = false
+                                errorMessage = when (e.code()) {
+                                    404 -> "Code d'accès introuvable ou session terminée"
+                                    400 -> "Code d'accès invalide"
+                                    409 -> "Session complète (nombre max de joueurs atteint)"
+                                    else -> "Erreur serveur : ${e.code()}"
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.e("JoinScreen", "Error joining session: ${e.localizedMessage}", e)
+                            withContext(Dispatchers.Main) {
+                                isLoading = false
+                                errorMessage = "Erreur réseau : ${e.localizedMessage}"
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading && accessCode.length == 6
+            ) {
+                if (isLoading) {
+                    Text("Connexion...")
+                } else {
+                    Text("Rejoindre")
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -630,8 +863,18 @@ fun VotingScreen(
             ) {
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.first.name)
-                        currentIndex++
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val success = votingSessionService.submitVoteToAPI(currentIndex, currentPair.first.name)
+                            withContext(Dispatchers.Main) {
+                                if (success) {
+                                    votingSessionService.addVote(currentIndex, currentPair.first.name)
+                                    currentIndex++
+                                } else {
+                                    // Erreur : afficher un message (optionnel, ou juste log)
+                                    Log.e("VotingScreen", "Erreur lors de l'envoi du vote pour ${currentPair.first.name}")
+                                }
+                            }
+                        }
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -645,8 +888,17 @@ fun VotingScreen(
 
                 Button(
                     onClick = {
-                        votingSessionService.addVote(currentIndex, currentPair.second.name)
-                        currentIndex++
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val success = votingSessionService.submitVoteToAPI(currentIndex, currentPair.second.name)
+                            withContext(Dispatchers.Main) {
+                                if (success) {
+                                    votingSessionService.addVote(currentIndex, currentPair.second.name)
+                                    currentIndex++
+                                } else {
+                                    Log.e("VotingScreen", "Erreur lors de l'envoi du vote pour ${currentPair.second.name}")
+                                }
+                            }
+                        }
                     },
                     modifier = Modifier
                         .weight(1f)
@@ -663,7 +915,7 @@ fun VotingScreen(
         // Tous les duels fini on affiche les resultats
         LaunchedEffect(Unit) {
             votingSessionService.finishSession();
-            navController.navigate("results") {
+            navController.navigate("wait_for_results_screen") {
                 popUpTo("voting") { inclusive = true }
             }
         }

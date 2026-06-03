@@ -30,4 +30,8 @@ class VotingSessionDao {
     suspend fun isVotingSessionReady(accessCode: String): Boolean {
         return VoteSessionApiService.api.isVotingSessionReady(accessCode = accessCode)
     }
+
+    suspend fun isVotingSessionActive(accessCode: String): Boolean {
+        return VoteSessionApiService.api.isVotingSessionActive(accessCode = accessCode)
+    }
 }

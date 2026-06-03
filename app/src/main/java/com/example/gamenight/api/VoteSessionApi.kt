@@ -41,7 +41,7 @@ interface VoteSessionApi {
     suspend fun addVoter(
         @Path("access_code") accessCode: String
     ): VotingSession
-
+    
     @PUT("vote-session/{access_code}/finish")
     suspend fun finishVotingSession(
         @Path("access_code") accessCode: String
@@ -49,6 +49,12 @@ interface VoteSessionApi {
 
     @GET("vote-session/{access_code}/is-ready")
     suspend fun isVotingSessionReady(
+        @Header("Cache-Control") cacheControl: String = "no-cache, no-store",
+        @Path("access_code") accessCode: String
+    ): Boolean
+
+    @GET("vote-session/{access_code}/is-active")
+    suspend fun isVotingSessionActive(
         @Header("Cache-Control") cacheControl: String = "no-cache, no-store",
         @Path("access_code") accessCode: String
     ): Boolean

@@ -1,5 +1,6 @@
 package com.example.gamenight.services
 
+import android.util.Log
 import com.example.gamenight.dto.GameDao
 import com.example.gamenight.dto.VoteDao
 import com.example.gamenight.dto.VotingSessionDao
@@ -67,6 +68,42 @@ class VotingSessionService {
     fun addVote(pairId: Int, winner: String) {
         val newVote = Vote(pairId, winner)
         currentSession = currentSession?.copy(votes = currentSession?.votes.orEmpty() + newVote)
+    }
+
+    suspend fun submitVoteToAPI(pairId: Int, winner: String): Boolean {
+        return try {
+            currentSession?.let {
+                val vote = Vote(pairId, winner)
+                val response = votingSessionDao.submitVote(it.accessCode, vote)
+                Log.d("VotingSessionService", "Vote envoyé avec succès: pairId=$pairId, winner=$winner")
+                currentSession = response
+                true
+            } ?: false
+        } catch (e: Exception) {
+            Log.e("VotingSessionService", "Erreur lors de l'envoi du vote: ${e.localizedMessage}", e)
+            false
+        }
+    }
+
+    suspend fun joinSession(accessCode: String): VotingSession {
+        return try {
+            Log.d("VotingSessionService", "joinSession: calling addVoter for $accessCode")
+            val session = votingSessionDao.addVoter(accessCode)
+            currentSession = session
+            Log.d("VotingSessionService", "joinSession success: connectedVoters=${session.connectedVoters}/${session.nbVoters}")
+            session
+        } catch (e: retrofit2.HttpException) {
+            val errorBody = try { e.response()?.errorBody()?.string() } catch (_: Exception) { null }
+            Log.e("VotingSessionService", "joinSession HTTP ${e.code()}: $errorBody")
+            throw e
+        } catch (e: Exception) {
+            Log.e("VotingSessionService", "joinSession error: ${e.localizedMessage}", e)
+            throw e
+        }
+    }
+
+    suspend fun isVotingSessionActive(): Boolean {
+        return votingSessionDao.isVotingSessionActive(currentSession?.accessCode ?: "")
     }
 
     fun getVotes(): List<Vote> {

@@ -16,6 +16,7 @@ import com.example.gamenight.views.JoinScreen
 import com.example.gamenight.views.OnboardingScreen
 import com.example.gamenight.views.VotingScreen
 import com.example.gamenight.views.ResultsScreen
+import com.example.gamenight.views.WaitForResultsScreen
 import com.example.gamenight.views.WaitScreen
 
 
@@ -52,7 +53,11 @@ fun AppNavigation(modifier: Modifier = Modifier){
             )
         }
         composable("join") {
-            JoinScreen(modifier = modifier)
+            JoinScreen(
+                modifier = modifier,
+                navController = navController,
+                votingSessionService = votingSessionService
+            )
         }
         composable("voting") {
             val selectedGames = votingSessionService.getSelectedGames()
@@ -70,6 +75,13 @@ fun AppNavigation(modifier: Modifier = Modifier){
                 modifier = modifier,
                 votingSessionService = votingSessionService,
                 navController = navController
+            )
+        }
+        composable("wait_for_results_screen") {
+            WaitForResultsScreen(
+                modifier = modifier,
+                navController = navController,
+                votingSessionService = votingSessionService
             )
         }
     }
