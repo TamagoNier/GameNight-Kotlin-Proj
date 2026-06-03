@@ -40,13 +40,11 @@ class VotingSessionService {
         currentSession = session
     }
 
-    fun isSessionReady(): Boolean {
-        var isReady = false
-        CoroutineScope(Dispatchers.IO).launch {
-            isReady = votingSessionDao.isVotingSessionReady(currentSession?.accessCode ?: "")
-        }
-        return isReady
+    suspend fun isSessionReady(): Boolean {
+        return votingSessionDao.isVotingSessionReady(currentSession?.accessCode ?: "")
     }
+
+
 
     fun getCurrentSession(): VotingSession? {
         return currentSession

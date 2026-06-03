@@ -9,6 +9,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -48,6 +49,7 @@ interface VoteSessionApi {
 
     @GET("vote-session/{access_code}/is-ready")
     suspend fun isVotingSessionReady(
+        @Header("Cache-Control") cacheControl: String = "no-cache, no-store",
         @Path("access_code") accessCode: String
     ): Boolean
 }

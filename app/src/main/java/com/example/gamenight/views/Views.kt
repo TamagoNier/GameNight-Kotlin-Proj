@@ -1,5 +1,7 @@
 package com.example.gamenight.views
 
+import android.annotation.SuppressLint
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +57,9 @@ import com.example.gamenight.services.GameService
 import com.example.gamenight.services.VotingSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.time.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -111,7 +115,7 @@ fun CreateScreen(
     votingSessionService: VotingSessionService
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
-    var selectedGames by rememberSaveable { mutableStateOf(setOf<Game>())}
+    var selectedGames by remember { mutableStateOf(setOf<Game>())}
     var gameList by remember { mutableStateOf<List<Game>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -230,14 +234,22 @@ fun CreateScreen(
                         isActive = true
                     )
 
-                    //COroutine scope afin de ne pas passer à la page suivante avant que la session ne soit créée dans la base de données
+                    // Coroutine scope afin de ne pas passer à la page suivante avant que la session ne soit créée dans la base de données
                     CoroutineScope(Dispatchers.IO).launch {
-
                         votingSessionService.setCurrentSession(votingSession)
 
                         withContext(Dispatchers.Main) {
-
-                            navController.navigate("wait_screen")
+                            // Si la partie ne nécessite qu'un seul joueur, on passe directement à l'écran de vote
+                            val required = votingSession.nbVoters
+                            Log.d("CreateScreen", "Session créée code=${votingSession.accessCode} nbVoters=$required")
+                            if (required <= 1) {
+                                // Naviguer vers le vote directement
+                                navController.navigate("voting") {
+                                    popUpTo("create") { inclusive = true }
+                                }
+                            } else {
+                                navController.navigate("wait_screen")
+                            }
                         }
                     }
                 }
@@ -315,6 +327,7 @@ fun GameCard(
     }
 }
 
+@SuppressLint("CoroutineCreationDuringComposition")
 @Composable
 fun WaitScreen(
     modifier: Modifier = Modifier,
@@ -322,17 +335,37 @@ fun WaitScreen(
     votingSessionService: VotingSessionService
 ){
     val votingSession = votingSessionService.getCurrentSession()
+    var isReady by remember { mutableStateOf(false) }
 
-    Text(text = "Code d'accés : " + votingSession?.accessCode,
-        modifier.padding(16.dp),)
+    Text(
+        text = "Code d'accès : ${votingSession?.accessCode}",
+        modifier = modifier.padding(16.dp)
+    )
+
     Text(text = "En attente de joueurs...")
 
-    LaunchedEffect(votingSession) {
-        while (votingSession != null && !votingSessionService.isSessionReady()) {
-            // Attendre 1 seconde avant de vérifier à nouveau
-            kotlinx.coroutines.delay(1000)
+    LaunchedEffect(votingSession?.accessCode) {
+        val accessCode = votingSession?.accessCode
+        if (accessCode.isNullOrBlank()) {
+            Log.e("WaitScreen", "No access code available, aborting wait loop")
+            return@LaunchedEffect
         }
-        navController.navigate("voting")
+
+        while (true) {
+            try {
+                val ready = votingSessionService.isSessionReady()
+                Log.d("WaitScreen", "isSessionReady() -> $ready for code=$accessCode")
+                if (ready) {
+                    navController.navigate("voting") {
+                        popUpTo("wait_screen") { inclusive = true }
+                    }
+                    break
+                }
+            } catch (e: Exception) {
+                Log.e("WaitScreen", "Erreur lors de la vérification isSessionReady: ${e.localizedMessage}", e)
+            }
+            delay(1000)
+        }
     }
 }
 
