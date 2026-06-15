@@ -1,7 +1,10 @@
 package com.example.gamenight.views
 
+import ads_mobile_sdk.h4
 import android.annotation.SuppressLint
+import android.content.Context
 import android.util.Log
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,12 +43,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Blue
 import androidx.compose.ui.graphics.Color.Companion.Cyan
 import androidx.compose.ui.graphics.Color.Companion.Green
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -61,9 +68,16 @@ import com.example.gamenight.services.VotingSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.time.delay
 import kotlinx.coroutines.withContext
+
+fun Context.getDrawableResIdForGame(gameName: String): Int? {
+    val drawableName = gameName.lowercase().replace(" ", "").replace("-", "_")
+    val resId = resources.getIdentifier(drawableName, "drawable", packageName)
+    return if (resId != 0) resId else null
+}
 
 @Composable
 fun OnboardingText() {
@@ -193,7 +207,7 @@ fun CreateScreen(
                 items(filteredGames.size) { index ->
                     val game = filteredGames[index]
                     GameCard(
-                        gameName = game.name,
+                        game = game,  // ← Passer l'objet Game au lieu de juste le nom
                         isSelected = game in selectedGames,
                         onToggle = {
                             selectedGames = if (game in selectedGames) {
@@ -268,11 +282,42 @@ fun CreateScreen(
 }
 
 @Composable
+fun GameThumbLocal(@DrawableRes resId: Int, contentDescription: String?) {
+    Image(
+        painter = painterResource(id = resId),
+        contentDescription = contentDescription,
+        modifier = Modifier
+            .size(120.dp)
+            .clip(RoundedCornerShape(8.dp)),
+        contentScale = ContentScale.Crop
+    )
+}
+
+@Composable
+fun GameThumbnail(game: Game) {
+    val context = LocalContext.current
+    val resId = context.getDrawableResIdForGame(game.name)
+
+    if (resId != null) {
+        GameThumbLocal(resId, game.name)
+    } else {
+        Image(
+            painter = painterResource(R.drawable.peak),
+            contentDescription = "placeholder",
+            modifier = Modifier.size(120.dp)
+        )
+    }
+}
+
+@Composable
 fun GameCard(
-    gameName: String,
+    game: Game,
     isSelected: Boolean,
     onToggle: () -> Unit
 ) {
+    val context = LocalContext.current
+    val resId = context.getDrawableResIdForGame(game.name)
+
     Card(
         modifier = Modifier
             .padding(8.dp)
@@ -289,12 +334,23 @@ fun GameCard(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.peak),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            // Utiliser l'image du jeu si disponible
+            if (resId != null) {
+                Image(
+                    painter = painterResource(id = resId),
+                    contentDescription = game.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.peak),
+                    contentDescription = "placeholder",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -317,7 +373,7 @@ fun GameCard(
                     )
                 }
                 Text(
-                    text = gameName,
+                    text = game.name,  // ← CORRECTION ICI
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
@@ -338,14 +394,32 @@ fun WaitScreen(
     votingSessionService: VotingSessionService
 ){
     val votingSession = votingSessionService.getCurrentSession()
-    var isReady by remember { mutableStateOf(false) }
+    val accessCode = votingSession?.accessCode.orEmpty()
 
-    Text(
-        text = "Code d'accès : ${votingSession?.accessCode}",
-        modifier = modifier.padding(16.dp)
-    )
-
-    Text(text = "En attente de joueurs...")
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Code d'accès",
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = accessCode.ifBlank { "—" },
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "En attente de joueurs...",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        CircularProgressIndicator()
+    }
 
     LaunchedEffect(votingSession?.accessCode) {
         val accessCode = votingSession?.accessCode
@@ -378,7 +452,20 @@ fun WaitForResultsScreen(
     votingSessionService: VotingSessionService
 ) {
 
-    Text(text = "En attente de la fin du vote...")
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ){
+        Text(
+            text = "En attente de joueurs...",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        CircularProgressIndicator()
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
